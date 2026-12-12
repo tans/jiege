@@ -27,6 +27,8 @@ jobs:
       - run: npm install --global npm@11.17.0 && npm ci
       - name: Test preserved model settings and product labels
         run: npm test -- src/main/libs/dsh/jiegeTokenGateway.test.ts src/main/i18n.test.ts
+      - name: Verify unsigned preview does not change signed build hooks
+        run: node --test scripts/jiege-unsigned-preview.test.cjs
       - name: Type-check renderer and Electron main process
         run: npx tsc --noEmit && npm run compile:electron
   mac-preview:
@@ -36,6 +38,7 @@ jobs:
     timeout-minutes: 40
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      JIEGE_UNSIGNED_MAC_PREVIEW: '1'
     steps:
       - uses: actions/checkout@v4
         with:

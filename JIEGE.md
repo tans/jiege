@@ -15,4 +15,4 @@ npm ci
 npm run electron:dev:dsh
 ```
 
-生成未签名测试安装包：`npm run dist:mac:arm64`。如需对外分发，另做签名、公证及实机验收。预览测试请使用虚构数据，不接真实患者信息。
+生成内部未签名测试安装包：`JIEGE_UNSIGNED_MAC_PREVIEW=1 CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac:arm64`。此模式要求不提供 Apple 签名或公证凭据。如需对外分发，另做签名、公证及实机验收。预览测试请使用虚构数据，不接真实患者信息。

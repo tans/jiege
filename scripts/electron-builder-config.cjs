@@ -7,6 +7,7 @@ const { BuildEnv, PackagingEnv } = require('./build-env.cjs');
 const { readBuildKeyfrom } = require('./build-keyfrom.cjs');
 const { configureMacWebAuthnEntitlements } = require('./mac-webauthn-entitlements.cjs');
 const { packagingEnv } = require('./codown-config.cjs');
+const { configureUnsignedMacPreview } = require('./jiege-unsigned-preview.cjs');
 
 if (process.env[PackagingEnv.OutputDir]) {
   config.directories = { ...config.directories, output: path.resolve(process.env[PackagingEnv.OutputDir]) };
@@ -110,6 +111,7 @@ for (const platformName of ['mac', 'win']) {
 
 // Resolve explicit signing options consistently for direct and codown builds.
 configureMacWebAuthnEntitlements(config, packagingEnv(path.join(__dirname, '..')));
+configureUnsignedMacPreview(config);
 
 // Sign every Windows binary electron-builder produces (LobsterAI.exe, the
 // uninstaller, the installer) through the internal Youdao signing service,
