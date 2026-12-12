@@ -1,0 +1,50 @@
+name: Build JieGe AI macOS preview
+on:
+  create:
+  push:
+    branches: ['preview/jiege-ai']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jiege-arm64-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac-preview:
+    if: github.repository == 'tans/jiege' && github.ref == 'refs/heads/preview/jiege-ai'
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - name: Install project dependencies
+        run: |
+          npm install --global npm@11.17.0
+          npm ci
+      - name: Generate desktop icons
+        run: |
+          python3 -m venv /tmp/jiege-icons
+          /tmp/jiege-icons/bin/python -m pip install Pillow==12.0.0
+          /tmp/jiege-icons/bin/python scripts/prepare-jiege-icons.py
+      - name: Build test installer
+        run: npm run dist:mac:arm64
+      - name: Verify package identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          info="$(find release -path '*.app/Contents/Info.plist' -maxdepth 5 | head -n 1)"
+          test -f "$info"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info")" = 'com.jiege.ai'
+          test -n "$(find release -name 'JiegeAI-*.dmg' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jiege-ai-macos-arm64-test
+          path: release/JiegeAI-*.dmg
+          if-no-files-found: error
+          retention-days: 14
