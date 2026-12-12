@@ -1,3 +1,5 @@
+import { getJiegeTokenRoute, prepareJiegeTokenProviders } from '../../shared/jiegeTokenGateway';
+import JieGeTokenSection from './settings/JieGeTokenSection';
 import { ArchiveBoxIcon, ArrowPathIcon, ArrowPathRoundedSquareIcon, ChatBubbleLeftIcon, CheckCircleIcon, CpuChipIcon, CubeIcon, EnvelopeIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, MagnifyingGlassIcon, QuestionMarkCircleIcon, ShieldCheckIcon, SignalIcon, SunIcon, TrashIcon, WrenchScrewdriverIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -4994,6 +4996,19 @@ const Settings: React.FC<SettingsProps> = ({
 
       case 'model':
         return (
+          <div className="space-y-6">
+            <JieGeTokenSection
+              keyConfigured={Boolean(getJiegeTokenRoute(savedProviders)?.[1].apiKey)}
+              onSave={async (key) => {
+                const prepared = prepareJiegeTokenProviders(savedProvidersRef.current, key);
+                if (!prepared) throw new Error('No unused custom provider slot');
+                // Persist only the preset's slot. Preserve other providers and any separate form draft.
+                const { slot } = prepared;
+                const normalized = await persistProvidersSnapshot(prepared.providers, slot as ProviderType);
+                setProviders(previous => ({ ...previous, [slot]: normalized[slot] }));
+              }}
+            />
+            <h2 className="border-t border-border pt-4 text-base font-semibold">其他模型</h2>
           <ModelSettingsSection
             providers={providers}
             activeProvider={activeProvider}
@@ -5061,6 +5076,7 @@ const Settings: React.FC<SettingsProps> = ({
             onSaveConnection={handleSaveProviderConnection}
             onDiscardConnection={handleDiscardProviderConnection}
           />
+          </div>
         );
 
       case 'shortcuts':
