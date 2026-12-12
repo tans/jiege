@@ -1,0 +1,18 @@
+# 杰哥 AI 预览版
+
+从 LobsterAI `2026.12.11` 的完整源码快照制作（上游提交 `c5d43472430ae33a8b1a6fc2f60457a4a5ce14cc`）。保留上游 MIT 许可；本仓库不复制其发布工作流。
+
+- 不注册有道登录协议，也不弹有道登录；第一次打开可直接进入本地工作台。
+- 保留用户自行配置模型的方式。Token 供销社固定入口未接入，不需要填写有道账号或将真实密钥传到仓库。
+- 此版本不注册上游自动更新，手机远控及云同步关闭。
+- 首选 macOS Apple Silicon。开发机需要 Node.js 24、npm 11.17 或更新的 11.x 版本、Python 3 和 Pillow。
+
+```bash
+python3 -m venv .jiege-icon-env
+.jiege-icon-env/bin/python -m pip install Pillow
+.jiege-icon-env/bin/python scripts/prepare-jiege-icons.py
+npm ci
+npm run electron:dev:dsh
+```
+
+生成未签名测试安装包：`npm run dist:mac:arm64`。如需对外分发，另做签名、公证及实机验收。预览测试请使用虚构数据，不接真实患者信息。
