@@ -2441,10 +2441,17 @@ const App: React.FC = () => {
             <section role="dialog" aria-modal="true" aria-labelledby="jiege-welcome-title" className="w-full max-w-sm rounded-xl border border-border bg-background p-6">
               <img src="logo.png" alt="" width={64} height={64} className="mb-4 rounded-xl" />
               <h1 id="jiege-welcome-title" className="text-xl font-semibold">杰哥 AI</h1>
-              <p className="mt-3 text-sm">不需要有道账号。你可以先打开本地工作台，再到设置中连接自己的模型；连接云模型时，对话内容会发送到你选的服务。</p>
-              <button type="button" className="mt-5 rounded-md border border-border px-4 py-2" onClick={() => { void handleFirstRunGuest().catch(error => console.error('[Onboarding] unable to continue', error)); }}>
-                开始使用
-              </button>
+              <p className="mt-3 text-sm">不需要有道账号。你可以先打开本地工作台，在设置中填写 Token 供销社 Key，或配置其他模型。连接云模型时，对话内容会发送到你选的服务。</p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button type="button" className="rounded-md border border-border px-4 py-2" onClick={() => {
+                  void handleFirstRunGuest().then(() => handleShowSettings({ initialTab: SettingsTabId.Model })).catch(error => console.error('[Onboarding] unable to open model settings', error));
+                }}>
+                  去配置模型
+                </button>
+                <button type="button" className="rounded-md px-4 py-2" onClick={() => { void handleFirstRunGuest().catch(error => console.error('[Onboarding] unable to continue', error)); }}>
+                  先看看工作台
+                </button>
+              </div>
             </section>
           </div>
         )}

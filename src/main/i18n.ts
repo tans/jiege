@@ -168,15 +168,15 @@ const translations: Record<LanguageType, Record<string, string>> = {
     openClawLoopbackBlocked: '本机连接自检失败（{code}），已暂停启动 AI 引擎。',
 
     // Tray menu
-    trayShowWindow: '打开 LobsterAI',
+    trayShowWindow: '打开 杰哥 AI',
     trayNewTask: '新建任务',
     trayViewCompletedTask: '查看完成的任务',
-    trayCompletedTaskTooltip: 'LobsterAI - {count} 个任务已完成',
+    trayCompletedTaskTooltip: '杰哥 AI - {count} 个任务已完成',
     traySettings: '设置',
     trayQuit: '退出',
 
     // Quit confirmation (native dialog shown on user-initiated quit)
-    appQuitConfirmTitle: '退出 LobsterAI？',
+    appQuitConfirmTitle: '退出 杰哥 AI？',
     appQuitConfirmDetail: '退出后，定时任务和 IM 回复将暂停。',
     appQuitConfirmUnsafeMarkdown: '有文档修改尚未保存，也尚未备份。退出后这些修改将丢失。请取消退出，返回文档保存修改。',
     appQuitConfirmQuit: '退出',
@@ -784,15 +784,15 @@ const translations: Record<LanguageType, Record<string, string>> = {
     openClawLoopbackBlocked: 'Local connection self-test failed ({code}). AI engine startup is paused.',
 
     // Tray menu
-    trayShowWindow: 'Open LobsterAI',
+    trayShowWindow: 'Open 杰哥 AI',
     trayNewTask: 'New Task',
     trayViewCompletedTask: 'View Completed Task',
-    trayCompletedTaskTooltip: 'LobsterAI - {count} completed task(s)',
+    trayCompletedTaskTooltip: '杰哥 AI - {count} completed task(s)',
     traySettings: 'Settings',
     trayQuit: 'Quit',
 
     // Quit confirmation (native dialog shown on user-initiated quit)
-    appQuitConfirmTitle: 'Quit LobsterAI?',
+    appQuitConfirmTitle: 'Quit 杰哥 AI?',
     appQuitConfirmDetail: 'Quitting pauses scheduled tasks and IM replies.',
     appQuitConfirmUnsafeMarkdown: 'Some document changes have not been saved or backed up. Quitting will lose these changes. Cancel and return to the document to save your changes.',
     appQuitConfirmQuit: 'Quit',

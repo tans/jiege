@@ -25,3 +25,17 @@ describe('main i18n lookupTranslation', () => {
     expect(t('nonExistentTranslationKey')).toBe('nonExistentTranslationKey');
   });
 });
+
+test('the tray and Quit dialog use the JieGe product name in both languages', () => {
+  const previous = getLanguage();
+  try {
+    for (const locale of ['zh', 'en'] as const) {
+      setLanguage(locale);
+      expect(t('trayShowWindow')).toContain('杰哥 AI');
+      expect(t('trayCompletedTaskTooltip', { count: 2 })).toContain('杰哥 AI');
+      expect(t('appQuitConfirmTitle')).toContain('杰哥 AI');
+    }
+  } finally {
+    setLanguage(previous);
+  }
+});

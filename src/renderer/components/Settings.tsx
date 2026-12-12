@@ -1,3 +1,5 @@
+import { getJiegeTokenRoute, prepareJiegeTokenProviders } from '../../shared/jiegeTokenGateway';
+import JieGeTokenSection from './settings/JieGeTokenSection';
 import { ArchiveBoxIcon, ArrowPathIcon, ArrowPathRoundedSquareIcon, ChatBubbleLeftIcon, CheckCircleIcon, CpuChipIcon, CubeIcon, EnvelopeIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, MagnifyingGlassIcon, QuestionMarkCircleIcon, ShieldCheckIcon, SignalIcon, SunIcon, TrashIcon, WrenchScrewdriverIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -1514,6 +1516,7 @@ const Settings: React.FC<SettingsProps> = ({
     }
   }, [appVersion, authUser, updateCheckStatus, onUpdateFound]);
 
+  const JIEGE_SHOW_APP_UPDATE = false; // No standalone update channel in this preview.
   const updateButtonLabel = (() => {
     if (
       updateCheckStatus === 'downloading' &&
@@ -4994,6 +4997,19 @@ const Settings: React.FC<SettingsProps> = ({
 
       case 'model':
         return (
+          <div className="space-y-6">
+            <JieGeTokenSection
+              keyConfigured={Boolean(getJiegeTokenRoute(savedProviders)?.[1].apiKey)}
+              onSave={async (key) => {
+                const prepared = prepareJiegeTokenProviders(savedProvidersRef.current, key);
+                if (!prepared) throw new Error('No unused custom provider slot');
+                // Persist only the preset's slot. Preserve other providers and any separate form draft.
+                const { slot } = prepared;
+                const normalized = await persistProvidersSnapshot(prepared.providers, slot as ProviderType);
+                setProviders(previous => ({ ...previous, [slot]: normalized[slot] }));
+              }}
+            />
+            <h2 className="border-t border-border pt-4 text-base font-semibold">其他模型</h2>
           <ModelSettingsSection
             providers={providers}
             activeProvider={activeProvider}
@@ -5061,6 +5077,7 @@ const Settings: React.FC<SettingsProps> = ({
             onSaveConnection={handleSaveProviderConnection}
             onDiscardConnection={handleDiscardProviderConnection}
           />
+          </div>
         );
 
       case 'shortcuts':
@@ -5193,8 +5210,8 @@ const Settings: React.FC<SettingsProps> = ({
             {/* Logo & App Name */}
             <img
               src="logo.png"
-              alt="LobsterAI"
-              className="w-16 h-16 mb-3 cursor-pointer select-none"
+              alt="杰哥 AI"
+              className="w-16 h-16 mb-3 select-none"
               onClick={(e) => {
                 if (!e.altKey || !e.shiftKey) return;
 
@@ -5205,7 +5222,7 @@ const Settings: React.FC<SettingsProps> = ({
                 }
               }}
             />
-            <h3 className="text-lg font-semibold text-foreground">LobsterAI</h3>
+            <h3 className="text-lg font-semibold text-foreground">杰哥 AI</h3>
             <span className="text-xs text-secondary mt-1">v{appVersion}</span>
 
             {/* Info Card */}
@@ -5214,7 +5231,7 @@ const Settings: React.FC<SettingsProps> = ({
                 <span className={`shrink-0 ${SETTINGS_ITEM_TITLE_TEXT} text-foreground`}>{i18nService.t('aboutVersion')}</span>
                 <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
                   <span className={`${SETTINGS_DESCRIPTION_TEXT} text-secondary`}>{appVersion}</span>
-                  {!enterpriseConfig?.disableUpdate && (
+                  {JIEGE_SHOW_APP_UPDATE && !enterpriseConfig?.disableUpdate && (
                   <button
                     type="button"
                     disabled={updateCheckStatus === 'checking' || updateCheckStatus === 'downloading'}
@@ -5270,7 +5287,7 @@ const Settings: React.FC<SettingsProps> = ({
                   }}
                   className="bg-transparent border-none appearance-none px-1.5 py-0.5 -mx-1.5 -my-0.5 rounded-md cursor-pointer hover:text-foreground transition-colors"
                 >
-                  {i18nService.t('aboutServiceTerms')}
+                  {i18nService.getLanguage() === 'zh' ? '上游 LobsterAI 服务条款' : 'Upstream LobsterAI terms'}
                 </button>
                 <span className="text-xs opacity-40">|</span>
                 <button
