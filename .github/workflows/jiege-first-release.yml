@@ -1,0 +1,176 @@
+name: Publish first JieGe AI preview (Mac and Windows)
+on:
+  push:
+    branches: ['release/jiege-first-dual-platform']
+    paths: ['.github/workflows/jiege-first-release.yml', 'scripts/electron-builder-config.cjs']
+permissions:
+  contents: read
+concurrency:
+  group: jiege-first-dual-platform-release
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository == 'tans/jiege' && github.ref == 'refs/heads/release/jiege-first-dual-platform'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the supplied icon is unchanged
+        run: |
+          test "$(git hash-object brand/jiege-cat.png)" = 160cd3597802d6be23925300cfdc98d26845d79e
+          cmp brand/jiege-cat.png public/logo.png
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - run: npm install --global npm@11.17.0 && npm ci
+      - name: Test preserved model settings and product labels
+        run: npm test -- src/main/libs/dsh/jiegeTokenGateway.test.ts src/main/i18n.test.ts
+      - name: Verify unsigned preview does not change signed build hooks
+        run: node --test scripts/jiege-unsigned-preview.test.cjs
+      - name: Type-check renderer and Electron main process
+        run: npx tsc --noEmit && npm run compile:electron
+  mac-preview:
+    needs: verify
+    if: github.repository == 'tans/jiege' && github.ref == 'refs/heads/release/jiege-first-dual-platform'
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      JIEGE_UNSIGNED_MAC_PREVIEW: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - name: Install project dependencies
+        run: |
+          npm install --global npm@11.17.0
+          npm ci
+      - name: Generate desktop icons
+        run: |
+          python3 -m venv /tmp/jiege-icons
+          /tmp/jiege-icons/bin/python -m pip install Pillow==12.0.0
+          /tmp/jiege-icons/bin/python scripts/prepare-jiege-icons.py
+      - name: Build test installer
+        # Upload only through Actions; never publish this unsigned preview as a release.
+        run: npm run dist:mac:arm64 -- --publish never
+      - name: Verify package identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          info='release/mac-arm64/JiegeAI.app/Contents/Info.plist'
+          test -f "$info"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info")" = 'com.jiege.ai'
+          shopt -s nullglob
+          dmgs=(release/JiegeAI-*.dmg)
+          test "${#dmgs[@]}" -eq 1
+          test -f 'release/mac-arm64/JiegeAI.app/Contents/Resources/licenses/LobsterAI-MIT.txt'
+          lipo -verify_arch arm64 'release/mac-arm64/JiegeAI.app/Contents/MacOS/JiegeAI'
+          hdiutil verify "${dmgs[0]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: release/JiegeAI-*.dmg
+          if-no-files-found: error
+          retention-days: 14
+  windows:
+    needs: verify
+    if: github.repository == 'tans/jiege' && github.ref == 'refs/heads/release/jiege-first-dual-platform'
+    runs-on: windows-2025
+    timeout-minutes: 55
+    env:
+      JIEGE_STANDALONE_WINDOWS: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies and generate icons
+        run: |
+          npm install --global npm@11.17.0
+          npm ci
+          python -m pip install Pillow==12.0.0
+          python scripts/prepare-jiege-icons.py
+      - name: Build x64 installer
+        run: npm run dist:win -- --publish never
+      - name: Verify installer and clean install on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $files = @(Get-ChildItem release -Filter 'JiegeAI-Setup-x64-*.exe' -File)
+          if ($files.Count -ne 1) { throw 'Expected exactly one x64 installer' }
+          $destination = Join-Path $env:RUNNER_TEMP 'JiegeAI-install-smoke'
+          $p = Start-Process -FilePath $files[0].FullName -ArgumentList "/S /D=$destination" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Silent install failed: $($p.ExitCode)" }
+          $exe = Join-Path $destination 'JiegeAI.exe'
+          if (!(Test-Path $exe) -or !(Test-Path (Join-Path $destination 'resources/app.asar')) -or !(Test-Path (Join-Path $destination 'resources/licenses/LobsterAI-MIT.txt'))) { throw 'Missing installed JieGe payload or license' }
+          $stream = [IO.File]::OpenRead($exe)
+          try {
+            $binary = [IO.BinaryReader]::new($stream)
+            $stream.Position = 0x3c
+            $stream.Position = $binary.ReadInt32()
+            if (($binary.ReadUInt32() -ne 0x4550) -or ($binary.ReadUInt16() -ne 0x8664)) { throw 'Installed program is not PE x64' }
+          } finally { $stream.Dispose() }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: release/JiegeAI-Setup-x64-*.exe
+          if-no-files-found: error
+          retention-days: 14
+  publish-once:
+    needs: [mac-preview, windows]
+    if: github.repository == 'tans/jiege' && github.ref == 'refs/heads/release/jiege-first-dual-platform'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_REPO: tans/jiege
+      GH_TOKEN: ${{ github.token }}
+      TAG: v2026.12.11-preview.1
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+      - name: Verify both uploads, then publish once
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mac=(packages/macos-arm64/JiegeAI-*.dmg)
+          win=(packages/windows-x64/JiegeAI-Setup-x64-*.exe)
+          test "${#mac[@]}" -eq 1
+          test "${#win[@]}" -eq 1
+          test -s "${mac[0]}"
+          test -s "${win[0]}"
+          existing=$(gh api --paginate "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name==\"$TAG\") | .id")
+          test -z "$existing"
+          cp "${mac[0]}" ./JiegeAI-macOS-arm64.dmg
+          cp "${win[0]}" ./JiegeAI-Windows-x64.exe
+          sha256sum JiegeAI-macOS-arm64.dmg JiegeAI-Windows-x64.exe > SHA256SUMS.txt
+          cat > release-notes.md <<'NOTES'
+          杰哥 AI 首个双平台预览版，基于有道 LobsterAI。
+          
+          - Mac：Apple Silicon（ARM64），DMG；无 Apple 签名或公证。
+          - Windows：x64，独立 EXE 安装包；未签名。
+          - 使用金渐层原图，免有道登录。Token 供销社可只填 Key，其他模型配置照常保留。
+          - 此版本不提供自动升级；未用生产 Key 验证模型调用。仅用于试用，不要输入真实患者数据。
+          
+          LobsterAI 的 MIT 许可和版权声明随安装包附带。
+          NOTES
+          gh release create "$TAG" JiegeAI-macOS-arm64.dmg JiegeAI-Windows-x64.exe SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "杰哥 AI $TAG" --notes-file release-notes.md --draft --prerelease --latest=false
+          release=$(gh release view "$TAG" --json isDraft,assets)
+          jq -e --argjson mac "$(stat -c %s JiegeAI-macOS-arm64.dmg)" --argjson win "$(stat -c %s JiegeAI-Windows-x64.exe)" \
+            '.isDraft and (.assets|length==3) and (.assets|any(.name=="JiegeAI-macOS-arm64.dmg" and .size==$mac and .state=="uploaded")) and (.assets|any(.name=="JiegeAI-Windows-x64.exe" and .size==$win and .state=="uploaded")) and (.assets|any(.name=="SHA256SUMS.txt" and .size>0 and .state=="uploaded"))' <<< "$release"
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets

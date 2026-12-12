@@ -123,6 +123,20 @@ config.win = {
   sign: path.join(__dirname, 'win-sign.cjs'),
 };
 
+// The standalone JieGe Windows package must never run the upstream installer's
+// LobsterAI migration, process shutdown, or cleanup macros.
+if (process.env.JIEGE_STANDALONE_WINDOWS === '1') {
+  if (process.platform !== 'win32' || config.appId !== 'com.jiege.ai') {
+    throw new Error('Standalone Windows packaging requires JieGe AI on Windows');
+  }
+  delete config.win.sign;
+  config.win.forceCodeSigning = false;
+  delete config.nsis.include;
+  config.nsis.runAfterFinish = false;
+}
+for (const platformName of ['mac', 'win']) {
+  config[platformName].extraResources.push({from:'LICENSE',to:'licenses/LobsterAI-MIT.txt'});
+}
 delete config.extraResources;
 
 config.dmg = {
