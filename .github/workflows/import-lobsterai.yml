@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Copy verified upstream commit to its own branch
+      - name: Import pinned source snapshot without third-party workflows
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -22,6 +22,16 @@ jobs:
           cd source
           git fetch --no-tags https://github.com/netease-youdao/LobsterAI.git refs/tags/2026.12.11
           test "$(git rev-parse FETCH_HEAD^{commit})" = c5d43472430ae33a8b1a6fc2f60457a4a5ce14cc
+          mkdir ../snapshot
+          git archive FETCH_HEAD | tar -x -C ../snapshot --exclude=.github/workflows
+          test -f ../snapshot/LICENSE
+          test ! -e ../snapshot/.github/workflows
+          cd ../snapshot
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "Import LobsterAI 2026.12.11 source snapshot (c5d4347), without upstream workflows"
           header="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $header" push \
-            https://github.com/tans/jiege.git c5d43472430ae33a8b1a6fc2f60457a4a5ce14cc:refs/heads/upstream/2026.12.11
+            https://github.com/tans/jiege.git HEAD:refs/heads/upstream/2026.12.11
