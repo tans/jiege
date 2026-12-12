@@ -1,0 +1,27 @@
+name: Import pinned LobsterAI baseline
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-lobsterai.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'tans/jiege' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Copy verified upstream commit to its own branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q source
+          cd source
+          git fetch --no-tags https://github.com/netease-youdao/LobsterAI.git refs/tags/2026.12.11
+          test "$(git rev-parse FETCH_HEAD^{commit})" = c5d43472430ae33a8b1a6fc2f60457a4a5ce14cc
+          header="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $header" push \
+            https://github.com/tans/jiege.git c5d43472430ae33a8b1a6fc2f60457a4a5ce14cc:refs/heads/upstream/2026.12.11
