@@ -1,0 +1,77 @@
+name: Build JieGe AI macOS preview
+on:
+  push:
+    branches: ['preview/jiege-ai']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jiege-arm64-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository == 'tans/jiege' && github.ref == 'refs/heads/preview/jiege-ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the supplied icon is unchanged
+        run: |
+          test "$(git hash-object brand/jiege-cat.png)" = 160cd3597802d6be23925300cfdc98d26845d79e
+          cmp brand/jiege-cat.png public/logo.png
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - run: npm install --global npm@11.17.0 && npm ci
+      - name: Test preserved model settings and product labels
+        run: npm test -- src/main/libs/dsh/jiegeTokenGateway.test.ts src/main/i18n.test.ts
+      - name: Verify unsigned preview does not change signed build hooks
+        run: node --test scripts/jiege-unsigned-preview.test.cjs
+      - name: Type-check renderer and Electron main process
+        run: npx tsc --noEmit && npm run compile:electron
+  mac-preview:
+    needs: verify
+    if: github.repository == 'tans/jiege' && github.ref == 'refs/heads/preview/jiege-ai'
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      JIEGE_UNSIGNED_MAC_PREVIEW: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - name: Install project dependencies
+        run: |
+          npm install --global npm@11.17.0
+          npm ci
+      - name: Generate desktop icons
+        run: |
+          python3 -m venv /tmp/jiege-icons
+          /tmp/jiege-icons/bin/python -m pip install Pillow==12.0.0
+          /tmp/jiege-icons/bin/python scripts/prepare-jiege-icons.py
+      - name: Build test installer
+        # Upload only through Actions; never publish this unsigned preview as a release.
+        run: npm run dist:mac:arm64 -- --publish never
+      - name: Verify package identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          info='release/mac-arm64/JiegeAI.app/Contents/Info.plist'
+          test -f "$info"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info")" = 'com.jiege.ai'
+          shopt -s nullglob
+          dmgs=(release/JiegeAI-*.dmg)
+          test "${#dmgs[@]}" -eq 1
+          hdiutil verify "${dmgs[0]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jiege-ai-macos-arm64-test
+          path: release/JiegeAI-*.dmg
+          if-no-files-found: error
+          retention-days: 14
