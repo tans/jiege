@@ -56,15 +56,19 @@ jobs:
           /tmp/jiege-icons/bin/python -m pip install Pillow==12.0.0
           /tmp/jiege-icons/bin/python scripts/prepare-jiege-icons.py
       - name: Build test installer
-        run: npm run dist:mac:arm64
+        # Upload only through Actions; never publish this unsigned preview as a release.
+        run: npm run dist:mac:arm64 -- --publish never
       - name: Verify package identity
         shell: bash
         run: |
           set -euo pipefail
-          info="$(find release -path '*.app/Contents/Info.plist' -maxdepth 5 | head -n 1)"
+          info='release/mac-arm64/JiegeAI.app/Contents/Info.plist'
           test -f "$info"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info")" = 'com.jiege.ai'
-          test -n "$(find release -name 'JiegeAI-*.dmg' -print -quit)"
+          shopt -s nullglob
+          dmgs=(release/JiegeAI-*.dmg)
+          test "${#dmgs[@]}" -eq 1
+          hdiutil verify "${dmgs[0]}"
       - uses: actions/upload-artifact@v4
         with:
           name: jiege-ai-macos-arm64-test
