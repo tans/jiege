@@ -5001,7 +5001,7 @@ const Settings: React.FC<SettingsProps> = ({
             <JieGeTokenSection
               keyConfigured={Boolean(getJiegeTokenRoute(savedProviders)?.[1].apiKey)}
               onSave={async (key) => {
-                const prepared = prepareJiegeTokenProviders(savedProvidersRef.current, key);
+                const prepared = prepareJiegeTokenProviders(savedProvidersRef.current, key, providers);
                 if (!prepared) throw new Error('No unused custom provider slot');
                 // Persist only the preset's slot. Preserve other providers and any separate form draft.
                 const { slot } = prepared;

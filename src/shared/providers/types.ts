@@ -29,6 +29,8 @@ export interface ProviderConfig {
     capabilityOverrides?: ModelCapabilityOverrides;
   }>;
   displayName?: string;
+  /** Set only by the JieGe Token shortcut; a matching URL and label do not claim a manual provider. */
+  jiegeTokenPreset?: 'token-gpt-v1';
   codingPlanEnabled?: boolean;
   authType?: ProviderAuthType;
   /** OAuth access token (stored separately from apiKey to avoid conflicts) */

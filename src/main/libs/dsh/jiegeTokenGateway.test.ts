@@ -34,3 +34,25 @@ test('removal disables only the owned preset and does not allocate a second slot
     'synthetic-gateway-key',
   )).toBeNull();
 });
+
+test('does not claim a manually configured provider with the same name and URL', () => {
+  const manual = {
+    enabled: true,
+    displayName: 'Token 供销社',
+    baseUrl: 'https://token.minapp.xin/v1',
+    apiKey: 'synthetic-manual-key',
+    openaiApiMode: 'responses' as const,
+    models: [{ id: 'manual-route', name: 'Manual route' }],
+  };
+  const saved = { custom_4: manual };
+  // Matching labels and URLs are not ownership. Do not offer removal of the manual key.
+  expect(getJiegeTokenRoute(saved)).toBeUndefined();
+  expect(prepareJiegeTokenProviders(saved, '')).toBeNull();
+  const added = prepareJiegeTokenProviders(saved, 'synthetic-shortcut-key', { custom_29: { draft: true } })!;
+  expect(added.slot).toBe('custom_28');
+  expect(added.providers.custom_4).toEqual(manual);
+  const reloaded = JSON.parse(JSON.stringify(added.providers)) as typeof added.providers;
+  const removed = prepareJiegeTokenProviders(reloaded, '')!;
+  expect(removed.providers.custom_4).toEqual(manual);
+  expect(getJiegeTokenRoute(removed.providers)?.[1].apiKey).toBe('');
+});
