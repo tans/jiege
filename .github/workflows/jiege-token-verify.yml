@@ -1,0 +1,24 @@
+name: Verify Token gateway shortcut
+on:
+  push:
+    branches: ['feature/token-gpt-key']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'tans/jiege' && github.ref == 'refs/heads/feature/token-gpt-key'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - run: npm install --global npm@11.17.0 && npm ci
+      - name: Test gateway route and provider preservation with synthetic keys
+        run: npm test -- src/main/libs/dsh/jiegeTokenGateway.test.ts
+      - name: Type-check desktop changes
+        run: npx tsc --noEmit && npm run compile:electron
