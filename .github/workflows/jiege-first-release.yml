@@ -69,7 +69,10 @@ jobs:
           dmgs=(release/JiegeAI-*.dmg)
           test "${#dmgs[@]}" -eq 1
           test -f 'release/mac-arm64/JiegeAI.app/Contents/Resources/licenses/LobsterAI-MIT.txt'
-          lipo -verify_arch arm64 'release/mac-arm64/JiegeAI.app/Contents/MacOS/JiegeAI'
+          exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$info")"
+          test -n "$exe"
+          test "${exe##*/}" = "$exe"
+          lipo "release/mac-arm64/JiegeAI.app/Contents/MacOS/$exe" -verify_arch arm64
           hdiutil verify "${dmgs[0]}"
       - uses: actions/upload-artifact@v4
         with:
