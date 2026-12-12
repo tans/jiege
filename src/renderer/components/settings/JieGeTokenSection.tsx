@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { normalizeJiegeTokenKey } from '../../../shared/jiegeTokenGateway';
 
 interface Props {
